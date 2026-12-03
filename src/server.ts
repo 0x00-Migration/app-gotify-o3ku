@@ -77,7 +77,17 @@ const HOP_BY_HOP = new Set([
 function proxyHeaders(req: Request, goPort: number): Headers {
     const headers = new Headers();
     for (const [name, value] of req.headers) {
-        if (!HOP_BY_HOP.has(name.toLowerCase())) headers.set(name, value);
+        // Hop-by-hop headers stay with the wrapper. The Origin header is
+        // also dropped: it is the acde runtime's loopback origin (e.g.
+        // 127.0.0.1:3000), which Go's CORS rejects, but the browser's
+        // same-origin check already happened at the wrapper (the page and
+        // the wrapper are the same origin), so Go never needs to see it.
+        // Dropping it makes the app work no matter which loopback origin
+        // the runtime serves the page from; without an Origin, Go lets
+        // the request through.
+        if (!HOP_BY_HOP.has(name.toLowerCase()) && name.toLowerCase() !== "origin") {
+            headers.set(name, value);
+        }
     }
     headers.set("host", `${GO_HOST}:${goPort}`);
     return headers;
@@ -135,10 +145,13 @@ function main(): void {
                 // localhost:3000"), while the documented acde page origin
                 // is http://acde.local — and Gotify's default CORS
                 // alloworigins is empty, so it 403s every request the page
-                // makes (login included). Allow both origins; each entry is
-                // compiled as a regex and matched unanchored against the
-                // lowercased Origin, hence the alternation and escaped dot.
-                GOTIFY_SERVER_CORS_ALLOWORIGINS: "http://(localhost:3000|acde\\.local)",
+                // makes (login included). Allow the origins the runtime
+                // may serve the page from; each entry is compiled as a
+                // regex and matched unanchored against the lowercased
+                // Origin, hence the alternation and escaped dots. (The
+                // proxy also drops the Origin header, so Go normally never
+                // sees one; this is belt and braces.)
+                GOTIFY_SERVER_CORS_ALLOWORIGINS: "http://(localhost:3000|127\\.0\\.0\\.1:3000|acde\\.local)",
             },
             stdout: "inherit",
             stderr: "inherit",
