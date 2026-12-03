@@ -21,7 +21,6 @@
 // on Bun (the 1.2.3 backend model).
 import {spawn, type Subprocess} from "bun";
 import {chmod} from "node:fs/promises";
-import {createServer as createNetServer} from "node:net";
 import {fileURLToPath} from "node:url";
 import path from "node:path";
 
@@ -34,15 +33,16 @@ const BINARY = path.resolve(here, "..", "bin", "gotify-server");
 const APP_PORT = Number(process.env.PORT ?? "3000");
 const GO_HOST = "127.0.0.1";
 
-function freePort(): Promise<number> {
-    return new Promise((resolve, reject) => {
-        const probe = createNetServer();
-        probe.once("error", reject);
-        probe.listen(0, GO_HOST, () => {
-            const port = (probe.address() as {port: number}).port;
-            probe.close(() => resolve(port));
-        });
-    });
+// Pick a port for the Go server. Do NOT probe a free port with
+// node:net listen(0): the acde runtime preload intercepts listen() and
+// address(), so the probe returns port 0 under it — the wrapper then
+// passed GOTIFY_SERVER_PORT=0 to Go and health-checked :0, which always
+// fails, crash-looping the backend (found in the real-session test). A
+// random port in a high range is enough; on the rare collision Go fails
+// to bind, the wrapper exits, and the runtime restarts it with a new
+// port.
+function pickPort(): number {
+    return 30000 + Math.floor(Math.random() * 30000);
 }
 
 async function waitForHealth(port: number, timeoutMs = 20000): Promise<void> {
@@ -119,7 +119,7 @@ function main(): void {
     let goPort = 0;
 
     const startGo = async (): Promise<number> => {
-        goPort = await freePort();
+        goPort = pickPort();
         // Be forgiving about the executable bit: the package copy may not
         // preserve it.
         await chmod(BINARY, 0o755).catch(() => {});
