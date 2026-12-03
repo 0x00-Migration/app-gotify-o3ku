@@ -130,11 +130,15 @@ function main(): void {
             env: {
                 ...process.env,
                 GOTIFY_SERVER_PORT: String(goPort),
-                // The acde page origin is http://acde.local, and Gotify's
-                // default CORS alloworigins is empty, so it 403s every
-                // request the page makes (login included). Allow the page
-                // origin; the value is a regex, hence the escaped dot.
-                GOTIFY_SERVER_CORS_ALLOWORIGINS: "http://acde\\.local",
+                // The page origin is http://localhost:3000 under the acde
+                // runtime (its log says pages reach the app port "or
+                // localhost:3000"), while the documented acde page origin
+                // is http://acde.local — and Gotify's default CORS
+                // alloworigins is empty, so it 403s every request the page
+                // makes (login included). Allow both origins; each entry is
+                // compiled as a regex and matched unanchored against the
+                // lowercased Origin, hence the alternation and escaped dot.
+                GOTIFY_SERVER_CORS_ALLOWORIGINS: "http://(localhost:3000|acde\\.local)",
             },
             stdout: "inherit",
             stderr: "inherit",
