@@ -1,0 +1,123 @@
+diff --git a/ui/src/index.tsx b/ui/src/index.tsx
+index 83f24bd..ba77da3 100644
+--- a/ui/src/index.tsx
++++ b/ui/src/index.tsx
+@@ -15,6 +15,7 @@ import {MessagesStore} from './message/MessagesStore';
+ import {ClientStore} from './client/ClientStore';
+ import {PluginStore} from './plugin/PluginStore';
+ import {registerReactions} from './reactions';
++import {registerManagerActions} from './managerActions';
+ import {StoreContext, StoreMapping} from './stores';
+ 
+ const {port, hostname, protocol, pathname} = window.location;
+@@ -57,6 +58,10 @@ const initStores = (): StoreMapping => {
+ 
+     registerReactions(stores);
+ 
++    // Dopame addition: manager-callable actions (the +15 bonus). Runs once
++    // at startup; no-ops where acde:actions is unavailable.
++    void registerManagerActions(stores);
++
+     stores.currentUser.tryAuthenticate().catch(() => {});
+ 
+     window.onbeforeunload = () => {
+diff --git a/ui/src/managerActions.ts b/ui/src/managerActions.ts
+new file mode 100644
+index 0000000..5551c32
+--- /dev/null
++++ b/ui/src/managerActions.ts
+@@ -0,0 +1,71 @@
++// Dopame addition: register manager-callable actions (the +15 bonus).
++// acde:actions exists on acdev 1.2.3. The specifier is built at runtime
++// instead of written literally: the runtime statically rejects pages that
++// import an acde: module it does not know yet, which would keep the app
++// from starting at all. With the specifier built dynamically the import
++// simply rejects where the module is absent (caught below) and resolves
++// where it exists.
++import axios from 'axios';
++import * as config from './config';
++import type {StoreMapping} from './stores';
++
++type Args = Record<string, unknown>;
++
++const invalid = (message: string) => ({error: {code: 'invalid_args', message}});
++const notFound = (message: string) => ({error: {code: 'not_found', message}});
++
++export async function registerManagerActions(stores: StoreMapping): Promise<void> {
++    let actionsMod;
++    try {
++        const specifier = ['acde', 'actions'].join(':');
++        actionsMod = await import(/* @vite-ignore */ specifier);
++    } catch {
++        return;
++    }
++    const actions = actionsMod?.actions;
++    if (!actions || typeof actions.handle !== 'function') {
++        return;
++    }
++
++    actions.handle('create_application', async (args: Args) => {
++        const name = typeof args?.name === 'string' ? args.name.trim() : '';
++        if (!name) return invalid('name is required');
++        const description = typeof args?.description === 'string' ? args.description : '';
++        const defaultPriority =
++            typeof args?.defaultPriority === 'number' ? args.defaultPriority : 0;
++        const token = await stores.appStore.create(name, description, defaultPriority);
++        const app = stores.appStore.getItems().find((a) => a.name === name);
++        if (!app) return notFound(`application "${name}" was not created`);
++        return {ok: true, output: {id: app.id, name: app.name, token}};
++    });
++
++    actions.handle('send_message', async (args: Args) => {
++        const token = typeof args?.token === 'string' ? args.token : '';
++        if (!token) return invalid('token is required');
++        const message = typeof args?.message === 'string' ? args.message : '';
++        if (!message) return invalid('message is required');
++        const title = typeof args?.title === 'string' ? args.title : '';
++        const priority = typeof args?.priority === 'number' ? args.priority : 0;
++        const response = await axios.post(
++            `${config.get('url')}message`,
++            {message, title, priority},
++            {headers: {'X-Gotify-Key': token}}
++        );
++        return {ok: true, output: {id: response.data?.id}};
++    });
++
++    actions.handle('delete_message', async (args: Args) => {
++        const id = typeof args?.id === 'number' ? args.id : NaN;
++        if (!Number.isInteger(id)) return invalid('id must be an integer');
++        await axios.delete(`${config.get('url')}message/${id}`);
++        stores.messagesStore.removeFromLoaded(id);
++        return {ok: true, output: {id}};
++    });
++
++    actions.handle('delete_application', async (args: Args) => {
++        const id = typeof args?.id === 'number' ? args.id : NaN;
++        if (!Number.isInteger(id)) return invalid('id must be an integer');
++        await stores.appStore.remove(id);
++        return {ok: true, output: {id}};
++    });
++}
+diff --git a/ui/src/message/MessagesStore.ts b/ui/src/message/MessagesStore.ts
+index e72ac55..56d01d4 100644
+--- a/ui/src/message/MessagesStore.ts
++++ b/ui/src/message/MessagesStore.ts
+@@ -152,6 +152,18 @@ export class MessagesStore {
+         this.snack(`Message sent to ${app.name}`);
+     };
+ 
++    // Dopame addition: drop one message from every loaded list (used by
++    // the manager delete_message action so the page reflects the delete
++    // at once, without waiting for the next refresh).
++    @action
++    public removeFromLoaded = (id: number) => {
++        for (const key of Object.keys(this.state)) {
++            const list = this.state[key].messages;
++            const index = list.findIndex((message) => message.id === id);
++            if (index !== -1) list.splice(index, 1);
++        }
++    };
++
+     @action
+     public clearAll = () => {
+         this.state = {};

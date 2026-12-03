@@ -1,0 +1,100 @@
+diff --git a/ui/src/application/Applications.tsx b/ui/src/application/Applications.tsx
+index 048edc3..a39fda3 100644
+--- a/ui/src/application/Applications.tsx
++++ b/ui/src/application/Applications.tsx
+@@ -278,7 +278,10 @@ const Row = ({app, fRegenerateToken, fDelete, fUpload, fDeleteImage, fEdit}: IRo
+                             />
+                         </ButtonBase>
+                     </Tooltip>
+-                    <IconButton onClick={fUpload} style={{height: 40}}>
++                    <IconButton
++                        onClick={fUpload}
++                        style={{height: 40}}
++                        aria-label="Upload image">
+                         <CloudUpload />
+                     </IconButton>
+                 </div>
+@@ -291,17 +294,27 @@ const Row = ({app, fRegenerateToken, fDelete, fUpload, fDeleteImage, fEdit}: IRo
+             </TableCell>
+             <TableCell title={app.createdAt}>{formatDate(app.createdAt)}</TableCell>
+             <TableCell align="right" padding="none">
+-                <IconButton onClick={fRegenerateToken} className="regenerate-token">
++                <IconButton
++                    onClick={fRegenerateToken}
++                    className="regenerate-token"
++                    aria-label="Regenerate token">
+                     <Key />
+                 </IconButton>
+             </TableCell>
+             <TableCell align="right" padding="none">
+-                <IconButton onClick={fEdit} className="edit">
++                <IconButton
++                    onClick={fEdit}
++                    className="edit"
++                    aria-label="Edit application">
+                     <Edit />
+                 </IconButton>
+             </TableCell>
+             <TableCell align="right" padding="none">
+-                <IconButton onClick={fDelete} className="delete" disabled={app.internal}>
++                <IconButton
++                    onClick={fDelete}
++                    className="delete"
++                    disabled={app.internal}
++                    aria-label="Delete application">
+                     <Delete />
+                 </IconButton>
+             </TableCell>
+diff --git a/ui/src/layout/Header.tsx b/ui/src/layout/Header.tsx
+index f542955..9780c66 100644
+--- a/ui/src/layout/Header.tsx
++++ b/ui/src/layout/Header.tsx
+@@ -197,7 +197,7 @@ const ResponsiveButton: React.FC<{
+     const matches = useMediaQuery('(max-width:1000px)');
+     if (matches) {
+         return (
+-            <IconButton {...rest} size="large">
++            <IconButton {...rest} size="large" aria-label={label}>
+                 {icon}
+             </IconButton>
+         );
+diff --git a/ui/src/layout/Navigation.tsx b/ui/src/layout/Navigation.tsx
+index c20f228..26b7b45 100644
+--- a/ui/src/layout/Navigation.tsx
++++ b/ui/src/layout/Navigation.tsx
+@@ -119,7 +119,10 @@ const ResponsiveDrawer: React.FC<
+             variant="temporary"
+             open={navOpen}
+             {...rest}>
+-            <IconButton onClick={() => setNavOpen(false)} size="large">
++            <IconButton
++                onClick={() => setNavOpen(false)}
++                size="large"
++                aria-label="Close navigation">
+                 <CloseIcon />
+             </IconButton>
+             {children}
+diff --git a/ui/src/message/Message.tsx b/ui/src/message/Message.tsx
+index 9ea99f5..b5e31a5 100644
+--- a/ui/src/message/Message.tsx
++++ b/ui/src/message/Message.tsx
+@@ -254,7 +254,8 @@ const HeaderWide = ({
+                 onClick={fDelete}
+                 style={{padding: 14}}
+                 className={`${classes.trash} delete`}
+-                size="large">
++                size="large"
++                aria-label="Delete message">
+                 <Delete />
+             </IconButton>
+         </div>
+@@ -287,7 +288,8 @@ const HeaderSmall = ({
+                     onClick={fDelete}
+                     style={{padding: 14}}
+                     className={`${classes.trash} delete`}
+-                    size="large">
++                    size="large"
++                    aria-label="Delete message">
+                     <Delete />
+                 </IconButton>
+                 <div style={{width: 30, height: 30}}>

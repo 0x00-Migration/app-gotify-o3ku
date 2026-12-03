@@ -1,0 +1,73 @@
+diff --git a/ui/src/message/Messages.tsx b/ui/src/message/Messages.tsx
+index 02c582f..3f36d61 100644
+--- a/ui/src/message/Messages.tsx
++++ b/ui/src/message/Messages.tsx
+@@ -1,5 +1,6 @@
+ import Grid from '@mui/material/Grid';
+ import Typography from '@mui/material/Typography';
++import TextField from '@mui/material/TextField';
+ import React from 'react';
+ import {useParams} from 'react-router';
+ import DefaultPage from '../common/DefaultPage';
+@@ -23,8 +24,21 @@ const Messages = observer(() => {
+     const [deleteAll, setDeleteAll] = React.useState(false);
+     const [pushMessageOpen, setPushMessageOpen] = React.useState(false);
+     const [isLoadingMore, setLoadingMore] = React.useState(false);
++    // Dopame addition: client-side search over the loaded messages
++    // (title, body and application name). Only messages already loaded in
++    // this view are searched; scroll down to load more.
++    const [search, setSearch] = React.useState('');
+     const {messagesStore, appStore} = useStores();
+     const messages = messagesStore.get(appId);
++    const query = search.trim().toLowerCase();
++    const visibleMessages =
++        query === ''
++            ? messages
++            : messages.filter((message) =>
++                  `${message.title}\n${message.message}\n${appStore.getName(message.appid)}`
++                      .toLowerCase()
++                      .includes(query)
++              );
+     const hasMore = messagesStore.canLoadMore(appId);
+     const name = appStore.getName(appId);
+     const hasMessages = messages.length !== 0;
+@@ -95,13 +109,18 @@ const Messages = observer(() => {
+             id="messages"
+             style={{width: '100%'}}
+             useWindowScroll
+-            totalCount={messages.length}
++            totalCount={visibleMessages.length}
+             endReached={checkIfLoadMore}
+-            data={messages}
++            data={visibleMessages}
+             itemContent={renderMessage}
+             components={{
+                 Footer: messageFooter,
+-                EmptyPlaceholder: () => label('No messages'),
++                EmptyPlaceholder: () =>
++                    label(
++                        query === ''
++                            ? 'No messages'
++                            : 'No messages match the search'
++                    ),
+             }}
+         />
+     );
+@@ -147,6 +166,17 @@ const Messages = observer(() => {
+                     </Button>
+                 </div>
+             }>
++            <TextField
++                id="search-messages"
++                label="Search messages"
++                aria-label="Search messages"
++                variant="outlined"
++                size="small"
++                fullWidth
++                value={search}
++                onChange={(e) => setSearch(e.target.value)}
++                style={{marginBottom: 12}}
++            />
+             {!messagesStore.loaded(appId) ? <LoadingSpinner /> : renderMessages()}
+ 
+             {deleteAll && (

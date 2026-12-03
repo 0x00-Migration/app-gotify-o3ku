@@ -1,0 +1,97 @@
+diff --git a/ui/src/layout/Navigation.tsx b/ui/src/layout/Navigation.tsx
+index c20f228..7976372 100644
+--- a/ui/src/layout/Navigation.tsx
++++ b/ui/src/layout/Navigation.tsx
+@@ -6,6 +6,7 @@ import {Link} from 'react-router';
+ import {observer} from 'mobx-react-lite';
+ import {mayAllowPermission, requestPermission} from '../snack/browserNotification';
+ import {
++    Badge,
+     Button,
+     IconButton,
+     Typography,
+@@ -46,7 +47,7 @@ const Navigation = observer(({loggedIn, navOpen, setNavOpen}: IProps) => {
+     const [showRequestNotification, setShowRequestNotification] =
+         React.useState(mayAllowPermission);
+     const {classes} = useStyles();
+-    const {appStore} = useStores();
++    const {appStore, messagesStore} = useStores();
+     const apps = appStore.getItems();
+ 
+     const userApps =
+@@ -66,7 +67,14 @@ const Navigation = observer(({loggedIn, navOpen, setNavOpen}: IProps) => {
+                                   variant="square"
+                               />
+                           </ListItemAvatar>
+-                          <ListItemText primary={app.name} />
++                          {/* Dopame addition: unread badge — messages that
++                              arrived live since this application was last
++                              opened (per session). */}
++                          <Badge
++                              badgeContent={messagesStore.unreadCount(app.id)}
++                              color="primary">
++                              <ListItemText primary={app.name} />
++                          </Badge>
+                       </ListItemButton>
+                   </Link>
+               ));
+@@ -89,7 +97,9 @@ const Navigation = observer(({loggedIn, navOpen, setNavOpen}: IProps) => {
+             <div className={classes.toolbar} />
+             <Link className={classes.link} to="/" onClick={() => setNavOpen(false)}>
+                 <ListItemButton disabled={!loggedIn} className="all">
+-                    <ListItemText primary="All Messages" />
++                    <Badge badgeContent={messagesStore.unreadCount(-1)} color="primary">
++                        <ListItemText primary="All Messages" />
++                    </Badge>
+                 </ListItemButton>
+             </Link>
+             <Divider />
+diff --git a/ui/src/message/Messages.tsx b/ui/src/message/Messages.tsx
+index 02c582f..3a40d5b 100644
+--- a/ui/src/message/Messages.tsx
++++ b/ui/src/message/Messages.tsx
+@@ -57,6 +57,12 @@ const Messages = observer(() => {
+         }
+     }, [appId]);
+ 
++    // Dopame addition: opening a view marks its messages seen, clearing
++    // the unread badge for that application (or for "All Messages").
++    React.useEffect(() => {
++        messagesStore.markSeen(appId);
++    }, [appId, messages.length]);
++
+     const renderMessage = (_index: number, message: IMessage) => (
+         <Message
+             key={message.id}
+diff --git a/ui/src/message/MessagesStore.ts b/ui/src/message/MessagesStore.ts
+index e72ac55..a50e0de 100644
+--- a/ui/src/message/MessagesStore.ts
++++ b/ui/src/message/MessagesStore.ts
+@@ -24,6 +24,16 @@ interface PendingDelete {
+ export class MessagesStore {
+     @observable private accessor state: Record<string, MessagesState> = {};
+     @observable private accessor pendingDeletes: Map<number, PendingDelete> = observable.map();
++    // Dopame addition: live-arrival counts per view, for the unread badges
++    // in the navigation. Counts are per session (not persisted).
++    @observable private accessor unreadCounts: Map<number, number> = observable.map();
++
++    public unreadCount = (appId: number) => this.unreadCounts.get(appId) ?? 0;
++
++    @action
++    public markSeen = (appId: number) => {
++        this.unreadCounts.set(appId, 0);
++    };
+ 
+     private loading = false;
+ 
+@@ -78,6 +88,10 @@ export class MessagesStore {
+         if (this.exists(message.appid)) {
+             this.stateOf(message.appid).messages.unshift(message);
+         }
++        // A message that arrives live counts as unread for its application
++        // and for "All Messages" until that view is opened.
++        this.unreadCounts.set(message.appid, this.unreadCount(message.appid) + 1);
++        this.unreadCounts.set(AllMessages, this.unreadCount(AllMessages) + 1);
+     };
+ 
+     @action

@@ -1,0 +1,102 @@
+diff --git a/ui/src/message/Message.tsx b/ui/src/message/Message.tsx
+index 9ea99f5..2434fbf 100644
+--- a/ui/src/message/Message.tsx
++++ b/ui/src/message/Message.tsx
+@@ -4,10 +4,13 @@ import {makeStyles} from 'tss-react/mui';
+ import Typography from '@mui/material/Typography';
+ import {ExpandLess, ExpandMore} from '@mui/icons-material';
+ import Delete from '@mui/icons-material/Delete';
++import ContentCopy from '@mui/icons-material/ContentCopy';
++import Check from '@mui/icons-material/Check';
+ import React from 'react';
+ import TimeAgo from 'react-timeago';
+ import Container from '../common/Container';
+ import {Markdown} from '../common/Markdown';
++import {copyToClipboard} from '../clipboard';
+ import * as config from '../config';
+ import {IMessageExtras} from '../types';
+ import {contentType, RenderMode} from './extras';
+@@ -114,6 +117,29 @@ const priorityColor = (priority: number) => {
+     }
+ };
+ 
++// Dopame addition: copy a message (title + body) to the clipboard. The
++// icon briefly turns into a check so the copy is visible.
++const CopyButton = ({title, content}: {title: string; content: string}) => {
++    const [copied, setCopied] = React.useState(false);
++    const timer = React.useRef<number | undefined>(undefined);
++    React.useEffect(() => () => window.clearTimeout(timer.current), []);
++    return (
++        <IconButton
++            onClick={() => {
++                void copyToClipboard(`${title}\n${content}`);
++                setCopied(true);
++                window.clearTimeout(timer.current);
++                timer.current = window.setTimeout(() => setCopied(false), 1500);
++            }}
++            style={{padding: 14}}
++            className="copy"
++            size="large"
++            aria-label={copied ? 'Copied to clipboard' : 'Copy message'}>
++            {copied ? <Check /> : <ContentCopy />}
++        </IconButton>
++    );
++};
++
+ const Message = ({
+     fDelete,
+     title,
+@@ -179,6 +205,7 @@ const Message = ({
+                         appName={appName}
+                         image={image}
+                         date={date}
++                        content={content}
+                     />
+                 ) : (
+                     <HeaderWide
+@@ -187,6 +214,7 @@ const Message = ({
+                         appName={appName}
+                         image={image}
+                         date={date}
++                        content={content}
+                     />
+                 )}
+ 
+@@ -223,7 +251,8 @@ const HeaderWide = ({
+     date,
+     fDelete,
+     title,
+-}: Pick<IProps, 'appName' | 'image' | 'fDelete' | 'date' | 'title'>) => {
++    content,
++}: Pick<IProps, 'appName' | 'image' | 'fDelete' | 'date' | 'title' | 'content'>) => {
+     const {classes} = useStyles();
+ 
+     return (
+@@ -250,6 +279,9 @@ const HeaderWide = ({
+             <Typography variant="body1" className={classes.date}>
+                 <TimeAgo date={date} formatter={TimeAgoFormatter.narrow} />
+             </Typography>
++            {/* Dopame addition: copy the message (title + body) to the
++                clipboard; the icon briefly turns into a check. */}
++            <CopyButton title={title} content={content} />
+             <IconButton
+                 onClick={fDelete}
+                 style={{padding: 14}}
+@@ -266,7 +298,8 @@ const HeaderSmall = ({
+     date,
+     fDelete,
+     title,
+-}: Pick<IProps, 'appName' | 'image' | 'fDelete' | 'date' | 'title'>) => {
++    content,
++}: Pick<IProps, 'appName' | 'image' | 'fDelete' | 'date' | 'title' | 'content'>) => {
+     const {classes} = useStyles();
+ 
+     return (
+@@ -283,6 +316,7 @@ const HeaderSmall = ({
+                 </Typography>
+             </div>
+             <div style={{display: 'flex', alignItems: 'end', flexDirection: 'column'}}>
++                <CopyButton title={title} content={content} />
+                 <IconButton
+                     onClick={fDelete}
+                     style={{padding: 14}}
