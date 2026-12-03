@@ -1,14 +1,1 @@
-{
-  "name": "my-app",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "dev": "acdev dev",
-    "build": "acdev build",
-    "check": "acdev check"
-  },
-  "devDependencies": {
-    "@acde/api": "https://pkgs.dopame.ai/acdev/0.1.3/acde-api-0.1.3.tar.gz"
-  },
-  "packageManager": "bun@1.4.5"
-}
+{"dependencies":{"@dnd-kit/core":"^6.3.1","@dnd-kit/sortable":"^10.0.0","@dnd-kit/utilities":"^3.2.2","@emotion/react":"^11.14.0","@emotion/styled":"^11.14.1","@fontsource/roboto":"^5.2.10","@mui/icons-material":"^9.0.0","@mui/material":"^9.0.0","@uiw/codemirror-theme-material":"^4.24.2","@uiw/react-codemirror":"^4.24.2","axios":"^1.11.0","detect-browser":"^5.3.0","fractional-indexing":"^4.0.0","mobx":"^6.13.7","mobx-react-lite":"^4.1.0","mobx-utils":"^6.1.1","notifyjs":"^3.0.0","notistack":"^3.0.2","react":"^19.1.1","react-dom":"^19.1.1","react-markdown":"^10.1.0","react-router":"^8.0.0","react-timeago":"^8.3.0","react-virtuoso":"^4.13.0","remark-gfm":"^4.0.1","remove-markdown":"^0.6.2","tss-react":"^4.9.19"},"devDependencies":{"@acde/api":"https://pkgs.dopame.ai/acdev/0.1.3/acde-api-0.1.3.tar.gz","@babel/core":"^7.29.0","@babel/plugin-proposal-decorators":"^7.29.0","@rolldown/plugin-babel":"^0.2.2","@types/node":"^25.9.3","@types/notifyjs":"^3.0.5","@types/react":"^19.1.9","@types/react-dom":"^19.1.7","@types/remove-markdown":"^0.3.4","@vitejs/plugin-react":"^6.0.0","typescript":"^6.0.0","vite":"^8.0.8"},"name":"gotify","packageManager":"bun@1.4.5","private":true,"scripts":{"build":"acdev build","check":"acdev check","dev":"acdev dev"},"type":"module"}

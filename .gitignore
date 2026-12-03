@@ -1,2 +1,9 @@
 node_modules/
 .acde/
+# Build outputs and local artifacts (never committed)
+dist/
+bin/
+upstream/node_modules/
+upstream/ui/node_modules/
+upstream/ui/build/
+upstream/ui/bun.lock

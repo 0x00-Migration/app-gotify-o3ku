@@ -13,23 +13,43 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  ACDEV_VERSION: 0.1.3
+  ACDEV_VERSION: 1.2.3
+  GO_VERSION: 1.26.0
 
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          submodules: recursive
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - uses: actions/setup-go@0aaccfd150d50ccaeb58a9e4cd498b41d57a45a4b # v5.6.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
       - name: Install acdev
         run: |
           curl -fsSL https://pkgs.dopame.ai/acdev/install.sh | sh -s -- --version "$ACDEV_VERSION" --no-modify-path
           echo "$HOME/.acdev/bin" >> "$GITHUB_PATH"
       - run: acdev --version
+      - run: go version
       - run: bun install --frozen-lockfile
+      # Apply our patches to the upstream submodule before anything reads
+      # the UI sources: the Go-embed UI build below and the acdev build
+      # (whose Vite config re-applies them idempotently) both need the
+      # patched sources.
+      - run: bun scripts/apply-patches.mjs
+      # Build the UI for the Go binary embed (ui/serve.go embeds build/*).
+      # Plain `vite build`: the UI's `tsc` prebuild is skipped, its test-only
+      # dependencies (puppeteer, vitest) are not installed.
+      - run: bun x vite build
+        working-directory: upstream/ui
+      # Build the Go server binary (CGO sqlite, dynamically linked glibc).
+      # The UI build above must come first: the binary embeds build/*.
+      - run: go build -trimpath -ldflags="-s -w -X main.Mode=prod" -o ../bin/gotify-server app.go
+        working-directory: upstream
       - run: acdev check --platform linux
       - run: acdev build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

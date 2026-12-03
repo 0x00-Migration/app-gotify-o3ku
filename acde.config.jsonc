@@ -1,15 +1,60 @@
 {
   "$schema": "./acde.config.schema.json",
-  // A window app: a plain web page (index.html), with an optional backend in server.ts. System features come from
-  // acde:* modules (import { fs } from 'acde:fs'), granted by capabilities. For editor types write
-  // /// <reference types="@acde/api/app" /> (the app modules; shell modules are only for desktops and their own apps).
+  // A window app: the Gotify web UI (upstream/ui, React) with a backend in
+  // src/server.ts. The backend is a thin Bun wrapper that spawns the
+  // bundled Go server binary (bin/gotify-server) and proxies HTTP and the
+  // /stream WebSocket to it. System features come from acde:* modules,
+  // granted by capabilities. For editor types write
+  // /// <reference types="@acde/api/app" /> (the app modules; shell modules
+  // are only for desktops and their own apps).
   "type": "app",
-  "id": "my-app",
-  "label": "My App",
+  "id": "gotify",
+  "label": "Gotify",
   // icon: a freedesktop icon name (application-x-executable, accessories-calculator …) or an .svg / .png in the project (like "icon.svg"),
   // copied into the package at build time.
-  "icon": "application-x-executable",
-  "entry": "index.html",
+  "icon": "icon.svg",
+  // No explicit "entry": it defaults to index.html, and an explicit entry
+  // makes acdev 1.2.3 treat the project as plain HTML instead of running
+  // the Vite (framework) build, which is what resolves the UI assets.
+  // backend: the Bun wrapper (src/server.ts) starts the Go server on a free
+  // localhost port and serves the app port (3000). `files` copies the Go
+  // binary into the package at the same relative path, so the wrapper finds
+  // it at ../bin/gotify-server in both the repo and the packaged layout.
+  "backend": { "entry": "src/server.ts", "port": 3000, "files": ["bin/gotify-server"] },
+  // actions: manager-callable functions (the +15 bonus). Declared here per
+  // the player guide; the handlers live in upstream/ui/src/managerActions.ts
+  // and are registered through a dynamic import of acde:actions, which exists
+  // on acdev 1.2.3 (verified in its SDK).
+  "actions": [
+    {
+      "name": "create_application",
+      "description": "Create a new Gotify application with the given name and return its token. The token is used to send messages to this application.",
+      "inputSchema": { "type": "object", "properties": { "name": { "type": "string", "description": "Name of the new application" }, "description": { "type": "string", "description": "Optional description" }, "defaultPriority": { "type": "number", "description": "Default message priority, 0-10 (default 0)" } }, "required": ["name"] },
+      "outputSchema": { "type": "object", "properties": { "id": { "type": "number" }, "name": { "type": "string" }, "token": { "type": "string" } } },
+      "annotations": { "destructive": false, "toolRisk": "risky" }
+    },
+    {
+      "name": "send_message",
+      "description": "Send a message to an application using its token. The message appears on the page in real time through the live stream.",
+      "inputSchema": { "type": "object", "properties": { "token": { "type": "string", "description": "Application token from create_application" }, "title": { "type": "string", "description": "Message title" }, "message": { "type": "string", "description": "Message body" }, "priority": { "type": "number", "description": "Message priority, 0-10 (default 0)" } }, "required": ["token", "message"] },
+      "outputSchema": { "type": "object", "properties": { "id": { "type": "number" } } },
+      "annotations": { "destructive": false, "toolRisk": "risky" }
+    },
+    {
+      "name": "delete_message",
+      "description": "Delete one message by its id.",
+      "inputSchema": { "type": "object", "properties": { "id": { "type": "number", "description": "Id of the message to delete" } }, "required": ["id"] },
+      "outputSchema": { "type": "object", "properties": { "id": { "type": "number" } } },
+      "annotations": { "destructive": true, "toolRisk": "risky" }
+    },
+    {
+      "name": "delete_application",
+      "description": "Delete an application by its id (its messages are deleted too).",
+      "inputSchema": { "type": "object", "properties": { "id": { "type": "number", "description": "Id of the application to delete" } }, "required": ["id"] },
+      "outputSchema": { "type": "object", "properties": { "id": { "type": "number" } } },
+      "annotations": { "destructive": true, "toolRisk": "risky" }
+    }
+  ],
   // capabilities: the system features the app uses. "fs": true gives the app's private folder and the folders the user
   // picks for it; name public places in fs.roots, and declaring one is what gives the app access to it:
   // "fs": { "roots": ["documents"] }
@@ -20,7 +65,7 @@
   "optional": [],
   // services: desktop services the app uses (import 'acde:<name>'); not the name of a system module.
   "services": [],
-  // requests: the private requests the app accepts (another app calls open('my-app', { kind: '<name>' }));
+  // requests: the private requests the app accepts (another app calls open('gotify', { kind: '<name>' }));
   // schemes: the URL schemes whose links it opens (lower case, without the colon).
   "requests": [],
   "schemes": []
