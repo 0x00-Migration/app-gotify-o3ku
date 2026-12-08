@@ -34,7 +34,7 @@
         "tss-react": "^4.9.19",
       },
       "devDependencies": {
-        "@acde/api": "https://pkgs.dopame.ai/acdev/0.1.3/acde-api-0.1.3.tar.gz",
+        "@acde/api": "file:./.acde-sdk",
         "@babel/core": "^7.29.0",
         "@babel/plugin-proposal-decorators": "^7.29.0",
         "@rolldown/plugin-babel": "^0.2.2",
@@ -50,7 +50,7 @@
     },
   },
   "packages": {
-    "@acde/api": ["@acde/api@https://pkgs.dopame.ai/acdev/0.1.3/acde-api-0.1.3.tar.gz", {}, "sha512-qTk5DgSK9nDsJubIn2r59bMns4h4Ip020hq9qBWA1v0hp15NrGZ1/Th8E1BS8+k1tvuAlJb0L+wZGk+NfOLIKQ=="],
+    "@acde/api": ["@acde/api@file:.acde-sdk", {}],
 
     "@babel/code-frame": ["@babel/code-frame@7.29.17", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.17", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-IdlVpcDeoDATtN2cfmnVk0A4XJKhu7SlpGuSaiOFdko09YC1MD07WokWUSEdw5R2o4o8VObX2LzViQW6VXnzkA=="],
 
